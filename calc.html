@@ -1,0 +1,389 @@
+<!DOCTYPE html>
+<!-- saved from url=(0027)http://tbnd30513:8080/perc/ -->
+<html lang="pt-BR"><head><meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+<title>Cálculos percentuais e juros (v1.0.2)</title>
+
+<!-- CORTESIA: arlucenainsta (instagram) / arlsm@protonmail.com-->
+
+<style>
+a:hover
+{
+background-color:#080808;
+color:white;
+}
+
+div{
+border: 2px solid black;
+margin: 0%;
+padding: 0px;
+text-align: center;
+height: auto;
+width: auto;
+}
+
+table {
+	width: auto;
+	color: white;
+    margin-left: auto;
+    margin-right: auto;
+}
+
+.bottomwhite{
+    border-bottom: 2px solid white;
+}
+
+</style>
+
+<script>
+var tperc       = "Percentual (%)";
+var tbase       = "Valor Base"    ;
+var tamostra    = "Amostra"       ;
+var tresultante = "Resultante"    ;
+var v100        = 100.0;
+
+function calcula()
+{
+    let vcount = 0;
+    let vrepr = document.querySelector("#R");
+    // alert(tipo.checked);
+
+    let vdecs    = document.querySelector("#decs"      ).value;
+    let vbase    = document.querySelector("#base"      ).value; vcount += (vbase    == '' ? 1 : 0);
+    let vamostra = document.querySelector("#amostra"   ).value; vcount += (vamostra == '' ? 1 : 0);
+    let vperc    = document.querySelector("#percentual").value; vcount += (vperc    == '' ? 1 : 0);
+
+    if(vcount != 1) {
+        alert("Um dos 3 valores deve estar em branco pra proceder com o cálculo.");
+        return;
+    }
+
+    //let vresp = (vrepr.checked ? calcAmostra(vbase, vamostra, vperc, vdecs) : calcEvolucao(vbase, vamostra, vperc, vdecs) );
+
+    // document.querySelector("#rtexto").innerHTML = vresp[0];
+    // document.querySelector("#rvalor").innerHTML = vresp[1];
+
+    document.querySelector("#PProp").innerHTML = calcAmostra(vbase, vamostra, vperc, vdecs)[1].replace(".", ",");
+    document.querySelector("#PEvol").innerHTML = calcEvolucao(vbase, vamostra, vperc, vdecs)[1].replace(".", ",");
+
+}
+
+function calcAmostra(vbase, vamostra, vperc, vdecs){
+    let vret = [];
+
+    if(vperc    == "") vret = [tperc   ,  Number((vamostra * v100 ) / vbase).toFixed(vdecs)+"%" ];
+
+    if(vamostra == "") vret = [tamostra,  Number((vbase    * vperc) / v100 ).toFixed(vdecs) ];
+
+    if(vbase    == "") vret = [tbase   ,  Number((vamostra * v100 ) / vperc).toFixed(vdecs) ];
+
+    return vret;
+}
+
+function calcEvolucao(vbase, vamostra, vperc, vdecs){
+    let vret = [];
+    let vdiv = 0;
+
+    vdiv = (vperc  == "") ? 0 : (v100 + parseFloat(vperc.replace(",", ".")));
+
+    if(vperc    == "") vret = [tperc      ,  Number(((vamostra - vbase) * v100 ) / vbase).toFixed(vdecs)+"%" ];
+
+    if(vamostra == "") vret = [tresultante,  Number((vbase              * vdiv ) / v100 ).toFixed(vdecs) ];
+
+    if(vbase    == "") vret = [tbase      ,  Number((vamostra           * v100 ) / vdiv ).toFixed(vdecs) ];
+
+    return vret;
+}
+
+var jVars = ["J_C", "J_i", "J_T", "J_M", "J_J"];
+var jVals = [0.0, 0.0, 0.0, 0.0, 0.0];
+JcC = 0; Jci = 1; JcT = 2; JcM = 3; JcJ = 4;
+
+function LimpaJGeral(){
+    LimpaJVar();
+    LimpaJRes();
+ 
+    return;
+}
+
+function LimpaJVar(){
+    for(x = 0; x < jVars.length-1; x++)
+    {
+        document.querySelector("#"+jVars[x]).value ="";
+    }
+    jVals = [0.0, 0.0, 0.0, 0.0, 0.0];
+    return;
+}
+
+function LimpaJRes(){
+    for(x = 0; x < jVars.length; x++)
+    {
+        document.querySelector("#"+jVars[x]+"_s").innerHTML = "";
+        document.querySelector("#"+jVars[x]+"_c").innerHTML = "";
+    }
+ 
+    return;
+}
+
+function calcJuros(){
+    let lVar = 3;
+    let contaVazio = 0;
+    for(x = 0; x < jVars.length - 1; x++)
+    {
+        let val = document.querySelector("#"+jVars[x]).value;
+        jVals[x] = parseFloat(val);
+        document.querySelector("#"+jVars[x]+"_s").innerHTML = calc_2casas(jVals[x]) ;
+        document.querySelector("#"+jVars[x]+"_c").innerHTML = calc_2casas(jVals[x]);
+        if( val == "" ){
+            lVar = x;
+            contaVazio++;
+        }
+    }
+    if (contaVazio != 1){
+        alert("Uma variável deve estar em branco para ser calculada.");
+        return;
+    }
+
+    switch(lVar){
+        case JcC:
+            calc_Capital();
+            break;
+        case Jci:
+            calc_Taxa();
+            break;
+        case JcT:
+            calc_Tempo();
+            break;
+        case JcM:
+            calc_Montante();
+            break;
+    }
+    
+    calc_JuroTotal();
+
+    return;
+}
+
+function calc_TDs(tdMaior, tdMenor){
+    return calc_2casas(parseFloat(document.querySelector(tdMaior).innerHTML.replace(",", ".")) - parseFloat(document.querySelector(tdMenor).innerHTML.replace(",", ".")))
+}
+
+function calc_JuroTotal(){
+    document.querySelector("#"+jVars[JcJ]+"_s").innerHTML = calc_TDs("#"+jVars[JcM]+"_s", "#"+jVars[JcC]+"_s");
+    document.querySelector("#"+jVars[JcJ]+"_c").innerHTML = calc_TDs("#"+jVars[JcM]+"_c", "#"+jVars[JcC]+"_c");
+
+    return;
+}
+
+function calc_Capital(){
+    let JuroSimples  = jVals[JcM] / ( 1 + ( ( jVals[Jci] / 100 ) * jVals[JcT] ) ); // M / (1 + ((i / 100) * T))
+    let JuroComposto = ( ( ( 1 + ( jVals[Jci] / 100 ) ) **  jVals[JcT]  ) / jVals[JcM] ) ** ( -1 ); // ((1+ (i / 100))^T / M) ^ - 1
+
+    document.querySelector("#"+jVars[JcC]+"_s").innerHTML = calc_2casas(JuroSimples );
+    document.querySelector("#"+jVars[JcC]+"_c").innerHTML = calc_2casas(JuroComposto);
+
+    return;
+}
+
+function calc_Taxa(){
+    let TaxaSimples  = ( jVals[JcM] - jVals[JcC] ) / ( jVals[JcC] * jVals[JcT] ) * 100   ; // ((M - C) / (C * T)) * 100
+    let TaxaComposto = ( ( ( jVals[JcM] / jVals[JcC] ) ** ( 1 / jVals[JcT] ) ) -1 ) * 100; // (((M / C) ^ (1 / T)) -1) * 100
+
+    document.querySelector("#"+jVars[Jci]+"_s").innerHTML = calc_2casas(TaxaSimples );
+    document.querySelector("#"+jVars[Jci]+"_c").innerHTML = calc_2casas(TaxaComposto);
+
+    return;
+}
+
+function calc_Tempo(){
+    let TempoSimples  = ( jVals[JcM] - jVals[JcC] ) / ( jVals[JcC] * ( jVals[Jci] / 100 ) ); // (M - C) / (C * (i / 100))
+    let TempoComposto = Math.log( jVals[JcM] / jVals[JcC] ) / Math.log( 1 + ( jVals[Jci] / 100 ) ); //  ln(M / C) / ln(1 + (i / 100))
+
+    document.querySelector("#"+jVars[JcT]+"_s").innerHTML = calc_2casas(TempoSimples );
+    document.querySelector("#"+jVars[JcT]+"_c").innerHTML = calc_2casas(TempoComposto);
+
+    return;
+}
+
+function calc_Montante(){
+    let MontanteSimples  = jVals[JcC] + ( jVals[JcC] * ( jVals[Jci] / 100 ) * jVals[JcT] ); // C + (C * (i / 100) * T)
+    let MontanteComposto = jVals[JcC] * ( ( 1 + ( jVals[Jci] / 100 ) ) ** jVals[JcT] ); // C * (1 + (i / 100)) ^ T
+
+    document.querySelector("#"+jVars[JcM]+"_s").innerHTML = calc_2casas(MontanteSimples );
+    document.querySelector("#"+jVars[JcM]+"_c").innerHTML = calc_2casas(MontanteComposto);
+
+    return;
+}
+
+function calc_2casas(valor){
+    return String(Math.round( valor * 100 ) / 100).replace(".", ",");
+}
+
+</script>
+
+</head>
+
+<body style="background-color: black;">
+<form>
+    <!-- CALCULO JUROS -->
+    <div style="float: left; background-color: black; border: 1px solid white;color:white; position: relative; text-align: left;"> <!-- height: 98vh; width: 49%; -->
+        
+        <table>
+            <tbody>
+                <tr>
+                    <td style="text-align: center;">
+                        <h2 style="background-color: grey;">Cálculo Percentual</h2>
+
+                        <table>
+                            <tr>
+                                <td>
+                                    <table style="text-align: center;" border="1">
+                                        <tbody><tr>
+                                            <td class="bottomwhite">Valor base</td>
+                                            <td>=</td>
+                                            <td class="bottomwhite">Amostra/Resultante</td>
+                                        </tr>
+                                        <tr>
+                                            <td>100</td>
+                                            <td style="color: black;">&nbsp;</td>
+                                            <td>Percentual</td>
+                                        </tr>
+                                        </tbody>
+                                    </table>
+                                </td>
+                                <td>
+                                    <table border="1">
+                                        <tr>
+                                            <td class="bottomwhite"><input type="number" id="base" placeholder="Valor base"  style="width: 8em"></td>
+                                            <td>=</td>
+                                            <td class="bottomwhite"><input type="number" id="amostra" placeholder="Amostra/Resultante" style="width: 8em"></td>
+                                        </tr>
+                                        <tr>
+                                            <td>100</td>
+                                            <td style="color: black;">&nbsp;</td>
+                                            <td><input type="number" id="percentual" placeholder="Percentual" style="width: 8em"></td>
+                                        </tr>
+                            
+                                    </table>      
+                                </td>
+                                <td>
+                                    <input type="button" value="CALCULAR" onclick="calcula();">
+
+                                </td>
+                                <td>
+                                    <table border="1">
+                                        <tr>
+                                            <td class="bottomwhite">Decimais</td>
+                                        </tr>
+
+                                        <tr>
+                                            <td class="bottomwhite"><input type="number" id="decs" value="2" style="width: 8em"></td>
+                                        </tr>
+                            
+                                    </table>      
+
+                                </td>
+                                <td>
+                                    <table border="1">
+                                        <tr>
+                                            <td class="bottomwhite">Proporção</td>
+                                            <td class="bottomwhite">Evolução</td>
+                                        </tr>
+
+                                        <tr>
+                                            <td class="bottomwhite"><label id="PProp" style="color: white;">&nbsp;</label></td>
+                                            <td class="bottomwhite"><label id="PEvol" style="color: white;" >&nbsp;</label></td>
+                                        </tr>
+                            
+                                    </table>      
+
+                                </td>
+                            </tr>
+                        </table>
+
+                    </td>
+                </tr>
+                <tr>
+                    <td style="text-align: center;">
+                        <h2 style="background-color: grey;">Cálculo Juros</h2>
+                        <table border="1">
+                            <tr>
+                                <td rowspan="3" colspan="2">
+                                    Parâmetro
+                                </td>
+                                <td rowspan="3">
+                                    Valor<br>
+                                    <input type="button" id="J_Clear" title="Limpar" value="Limpar" onclick="LimpaJGeral();">
+                                </td>
+                                <td rowspan="3">
+                                    Variável
+                                </td>
+                                <td colspan="2">
+                                    Fórmulas
+                                </td>
+                            </tr>
+                            <tr>
+                                <td>Juros Simples</td>
+                                <td>Juros Compostos</td>
+                            </tr>
+                            <tr>
+                                <td>M = C + (C * (i / 100) * T)</td>
+                                <td>M = C * (1 + (i / 100)) <sup>T</sup></td>
+                            </tr>
+                            <tr>
+                                <td>Capital</td>
+                                <td>Valor inicial</td>
+                                <td><input type="number" id="J_C" placeholder="Capital Inicial" step="0.01"></td>
+                                <td>C</td>
+                                <td id="J_C_s">&nbsp;</td>
+                                <td id="J_C_c">&nbsp;</td>
+                            </tr>
+                            <tr>
+                                <td>Índice</td>
+                                <td>Taxa de juros</td>
+                                <td><input type="number" id="J_i" placeholder="Taxa Percentual de Juros" step="0.01"></td>
+                                <td>i (%)</td>
+                                <td id="J_i_s">&nbsp;</td>
+                                <td id="J_i_c">&nbsp;</td>
+                            </tr>
+                            <tr>
+                                <td>Tempo</td>
+                                <td>dias, meses, anos etc</td>
+                                <td><input type="number" id="J_T" placeholder="Período de cálculo" step="0.01"></td>
+                                <td>T</td>
+                                <td id="J_T_s">&nbsp;</td>
+                                <td id="J_T_c">&nbsp;</td>
+                            </tr>
+                            <tr>
+                                <td>Montante</td>
+                                <td>Resultado final</td>
+                                <td><input type="number" id="J_M" placeholder="Valor total ao final do período" step="0.01"></td>
+                                <td>M</td>
+                                <td id="J_M_s">&nbsp;</td>
+                                <td id="J_M_c">&nbsp;</td>
+                            </tr>
+                            <tr>
+                                <td>Juros</td>
+                                <td>Valor final dos juros</td>
+                                <td bgcolor="grey"><!-- <input type="number" id="J_J" placeholder="Juros ao final do período"> --></td>
+                                <td>J</td>
+                                <td id="J_J_s">&nbsp;</td>
+                                <td id="J_J_c">&nbsp;</td>
+                            </tr>
+                            <tr>
+                                <td colspan="2" bgcolor="grey">&NonBreakingSpace;</td>
+                                <td><input type="button" id="J_Calc" title="Calcular" value="Calcular" onclick="calcJuros();"></td>
+
+                                <td colspan="3" bgcolor="grey">&NonBreakingSpace;</td>
+                            </tr>
+                        </table>
+
+                    </td>
+                </tr>
+
+        </tbody>
+    </table>        
+    </div>
+
+</form>
+
+</body></html>
