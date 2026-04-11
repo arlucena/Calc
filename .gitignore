@@ -1,2 +1,4 @@
 .idea/
 *.odf
+*.dbf
+*.odf*
